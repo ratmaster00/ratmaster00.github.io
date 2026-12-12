@@ -21,7 +21,7 @@
     position: relative;
     width: 100vw;
     height: 100vh;
-    background-image: url('https://d-pa.ppstatic.pl/frames/pa-def/12/6a/il20250722_924433809_medium.jpg');
+    background-image: url('https://upload.wikimedia.org/wikipedia/commons/f/f1/CN_HALLE_20170408_113724_TL.jpg?utm_source=pl.wikipedia.org&utm_campaign=index&utm_content=original');
     background-size: cover;
     background-position: center;
     overflow: hidden;
@@ -38,6 +38,23 @@
     border-radius: 8px;
     z-index: 10;
   }
+  #mute-btn {
+    position: absolute;
+    top: env(safe-area-inset-top, 10px);
+    right: 10px;
+    padding: 8px 14px;
+    background: var(--ui-bg);
+    color: var(--ui-text);
+    font-size: 16px;
+    font-weight: bold;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    z-index: 10;
+  }
+  #mute-btn:hover {
+    background: rgba(0,0,0,0.8);
+  }
   #player {
     position: absolute;
     width: 150px;
@@ -52,7 +69,7 @@
     position: absolute;
     width: 100px;
     height: 100px;
-    background-image: url('https://madax.net.pl/hpeciai/3b38dce3987c42ca5784b77fccb1484f/pol_pm_Bloczek-betonowy-12x24x38-48_1.jpg');
+    background-image: url('https://polimerwlokna.pl/wp-content/uploads/2024/08/71e04c418b6a55ef96d33e0b10f75b03.jpg');
     background-size: contain;
     background-repeat: no-repeat;
     background-position: center;
@@ -77,15 +94,48 @@
 </head>
 <body>
 <div id="game">
-  <div id="score">Bloczki betonowe: 0</div>
+  <div id="score">Bloczki żelbetowe: 0</div>
+  <button id="mute-btn">🔊 Muzyka: WŁ.</button>
   <div id="player"></div>
 </div>
+
+<audio id="bg-music" src="music.mp3" loop preload="auto"></audio>
 
 <script>
 (function() {
   const game = document.getElementById('game');
   const player = document.getElementById('player');
   const scoreEl = document.getElementById('score');
+  const bgMusic = document.getElementById('bg-music');
+  const muteBtn = document.getElementById('mute-btn');
+
+  let musicStarted = false;
+  bgMusic.volume = 0.5; // 50% głośności na start, żeby nie ogłuszyć
+
+  function startMusic() {
+    if (!musicStarted) {
+      bgMusic.play().then(() => {
+        musicStarted = true;
+      }).catch(() => {
+        // Przeglądarka zablokowała start przed interakcją, spróbuje ponownie przy kolejnym kliknięciu/klawiszu
+      });
+    }
+  }
+
+  // Próba odpalenia od razu + na pierwszą interakcję gracza
+  startMusic();
+  window.addEventListener('click', startMusic);
+  window.addEventListener('keydown', startMusic);
+
+  muteBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (!musicStarted) {
+      startMusic();
+    }
+    bgMusic.muted = !bgMusic.muted;
+    muteBtn.textContent = bgMusic.muted ? '🔇 Muzyka: WYŁ.' : '🔊 Muzyka: WŁ.';
+    muteBtn.blur(); // Żeby spacja/enter nie klikały przycisku podczas gry
+  });
 
   let score = 0;
   const playerSize = 150;
@@ -118,8 +168,8 @@
   function updatePlayer() {
     if (keys['ArrowLeft']) px -= speed;
     if (keys['ArrowRight']) px += speed;
-    if (keys['ArrowUp']) py -= speed;
-    if (keys['ArrowDown']) py += speed;
+    //if (keys['ArrowUp']) py -= speed;  // niepotrzebne
+    //if (keys['ArrowDown']) py += speed; // -||-
 
     px = Math.max(0, Math.min(gw - playerSize, px));
     py = Math.max(0, Math.min(gh - playerSize, py));
@@ -160,7 +210,7 @@
 
       if (rectsOverlap(px, py, playerSize, playerSize, f.x, f.y, fallSize, fallSize)) {
         score += f.golden ? 10 : 1;
-        scoreEl.textContent = 'Bloczki betonowe: ' + score;
+        scoreEl.textContent = 'Bloczki żelbetowe: ' + score;
         f.el.remove();
         fallers.splice(i, 1);
         continue;
